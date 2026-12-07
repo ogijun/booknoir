@@ -39,3 +39,10 @@
 
 # beads のワークスペースロック (bd が .beads の隣に作る実行時ファイル)
 /.beads.gate.lock
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*

@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "booknoir",
+  "project_id": "bcb3b226-7c54-4151-832d-4f4a2ae6fd21"
+}

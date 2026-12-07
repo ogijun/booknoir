@@ -1,0 +1,28 @@
+<% if @book.errors.any? %>
+  <ul role="alert">
+    <% @book.errors.full_messages.each do |message| %>
+      <li><%= message %></li>
+    <% end %>
+  </ul>
+<% end %>
+
+<%= form_with model: @book do |form| %>
+  <%= hidden_field_tag :provenance, @provenance if @provenance.present? %>
+  <p><%= form.label :isbn13, "ISBN" %> <%= form.text_field :isbn13, readonly: true %></p>
+  <p><%= form.label :title, "書名" %> <%= form.text_field :title, required: true %></p>
+  <p><%= form.label :subtitle, "副題" %> <%= form.text_field :subtitle %></p>
+  <p><%= form.label :volume, "巻次" %> <%= form.text_field :volume %></p>
+  <p><%= label_tag :authors, "著者（1行に1人）" %> <%= text_area_tag :authors, @authors %></p>
+  <p><%= form.label :publisher, "出版社" %> <%= form.text_field :publisher %></p>
+  <p><%= form.label :published_text, "刊行日（原文）" %> <%= form.text_field :published_text %></p>
+  <p><%= form.label :published_on, "刊行日" %> <%= form.date_field :published_on %></p>
+  <p><%= form.label :pages, "ページ数" %> <%= form.number_field :pages, min: 1 %></p>
+  <p><%= form.label :language, "言語" %> <%= form.text_field :language %></p>
+  <p><%= form.label :description, "概要" %> <%= form.text_area :description %></p>
+  <p><%= form.label :binding, "判型・装幀" %> <%= form.text_field :binding %></p>
+  <p><%= form.label :acquired_on, "入手日" %> <%= form.date_field :acquired_on %></p>
+  <p><%= form.label :location, "保管場所" %> <%= form.text_field :location %></p>
+  <p><%= form.label :status, "状態" %> <%= form.select :status, [ [ "所蔵", "owned" ], [ "入手希望", "wanted" ], [ "貸出中", "lent" ] ] %></p>
+  <p><%= form.label :memo, "メモ" %> <%= form.text_area :memo %></p>
+  <%= form.submit "保存" %>
+<% end %>

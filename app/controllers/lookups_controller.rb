@@ -7,7 +7,7 @@ class LookupsController < ApplicationController
       return render "books/new", status: :unprocessable_content
     end
 
-    result = BookLookup.call(isbn13)
+    result = params[:manual] == "1" ? Book.find_by(isbn13: isbn13) : BookLookup.call(isbn13)
     return redirect_to result, status: :see_other if result.is_a?(Book)
 
     @book = Book.new(isbn13: isbn13, isbn10: Isbn.to_isbn10(isbn13))

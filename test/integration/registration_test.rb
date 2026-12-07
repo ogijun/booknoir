@@ -18,6 +18,17 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert_select 'input[name="book[title]"]:not([value])'
   end
 
+  test "manual entry normalizes the ISBN without querying either provider" do
+    sign_in
+    post lookups_path, params: { isbn: "4101010013", manual: "1" }
+
+    assert_response :success
+    assert_select 'input[name="book[isbn13]"][value="9784101010014"]'
+    assert_select 'input[name="book[title]"]:not([value])'
+    assert_not_requested :get, "https://api.openbd.jp/v1/get?isbn=9784101010014"
+    assert_not_requested :get, "https://ndlsearch.ndl.go.jp/api/opensearch?isbn=9784101010014"
+  end
+
   test "invalid ISBN returns to input and existing ISBN redirects without querying providers" do
     sign_in
     post lookups_path, params: { isbn: "bad" }
@@ -51,6 +62,58 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_content
   end
+
+  test "editing a saved book preserves its ISBN and original source" do
+    sign_in
+    book = Book.create!(isbn13: "9784101010014", title: "吾輩は猫である")
+    source = book.source_records.create!(source: "openbd", attribution: "openBD", payload: { "title" => book.title })
+    author = Author.create!(name: "夏目 漱石")
+    book.authorships.create!(author: author, position: 0)
+
+    get "/books/#{book.id}/edit"
+    assert_response :success
+    assert_select 'input[name="book[title]"][value="吾輩は猫である"]'
+
+    assert_no_difference [ "Book.count", "SourceRecord.count", "Author.count" ] do
+      patch book_path(book), params: { book: { isbn13: "9784088820958", title: "吾輩は猫である（蔵書）" }, authors: author.name }
+    end
+    assert_redirected_to book_path(book)
+    assert_equal "吾輩は猫である（蔵書）", book.reload.title
+    assert_equal "9784101010014", book.isbn13
+    assert_equal [ author ], book.authors.to_a
+    assert_equal [ source ], book.source_records.to_a
+    assert_equal({ "title" => "吾輩は猫である" }, source.reload.payload)
+  end
+
+  test "editing can reorder and reuse authors while keeping their roles" do
+    sign_in
+    book = Book.create!(isbn13: "9784101010014", title: "吾輩は猫である")
+    author = Author.create!(name: "夏目 漱石")
+    editor = Author.create!(name: "編集者")
+    book.authorships.create!(author: author, position: 0, role: "著")
+    book.authorships.create!(author: editor, position: 1, role: "編")
+
+    assert_no_difference "Author.count" do
+      patch book_path(book), params: { book: { title: book.title }, authors: "編集者\n夏目 漱石\n編集者" }
+    end
+    assert_redirected_to book_path(book)
+    assert_equal [ [ editor.id, 0, "編" ], [ author.id, 1, "著" ] ],
+      book.authorships.pluck(:author_id, :position, :role)
+  end
+
+  test "an invalid edit keeps saved metadata and authors" do
+    sign_in
+    book = Book.create!(isbn13: "9784101010014", title: "吾輩は猫である")
+    author = Author.create!(name: "夏目 漱石")
+    book.authorships.create!(author: author, position: 0)
+
+    patch book_path(book), params: { book: { title: "", pages: 0 }, authors: "別の著者" }
+    assert_response :unprocessable_content
+    assert_select 'textarea[name="authors"]', text: "別の著者"
+    assert_equal "吾輩は猫である", book.reload.title
+    assert_equal [ author ], book.authors.to_a
+  end
+
   private
 
   def sign_in

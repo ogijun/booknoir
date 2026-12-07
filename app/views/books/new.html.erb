@@ -9,6 +9,7 @@
     <%= form.label :isbn, "ISBN" %>
     <%= form.text_field :isbn, value: @isbn, required: true, data: { barcode_target: "isbn" } %>
     <%= form.submit "照会" %>
+    <%= form.button "手入力で登録", name: :manual, value: "1" %>
     <button type="button" hidden data-barcode-target="start" data-action="barcode#start">カメラで読む</button>
     <button type="button" hidden data-barcode-target="stop" data-action="barcode#stop">カメラを閉じる</button>
     <video hidden width="480" style="max-width:100%" playsinline muted data-barcode-target="video"></video>

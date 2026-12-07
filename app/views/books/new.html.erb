@@ -5,10 +5,14 @@
     <p role="alert"><%= flash[:alert] %></p>
   <% end %>
 
-  <%= form_with url: lookups_path do |form| %>
+  <%= form_with url: lookups_path, data: { controller: "barcode", action: "turbo:before-cache@document->barcode#stop" } do |form| %>
     <%= form.label :isbn, "ISBN" %>
-    <%= form.text_field :isbn, value: @isbn, required: true %>
+    <%= form.text_field :isbn, value: @isbn, required: true, data: { barcode_target: "isbn" } %>
     <%= form.submit "照会" %>
+    <button type="button" hidden data-barcode-target="start" data-action="barcode#start">カメラで読む</button>
+    <button type="button" hidden data-barcode-target="stop" data-action="barcode#stop">カメラを閉じる</button>
+    <video hidden width="480" style="max-width:100%" playsinline muted data-barcode-target="video"></video>
+    <p role="status" data-barcode-target="message"></p>
   <% end %>
 
   <%= link_to "蔵書一覧", books_path %>

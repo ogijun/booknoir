@@ -1,0 +1,12 @@
+# 公開リポジトリなので、秘密情報をコミットの手前で止める。
+# gitleaks 本体は nix (dotfiles の darwin.nix) で入れる。CI でも全履歴を走査する。
+pre-commit:
+  commands:
+    gitleaks:
+      # gitleaks は git diff の出力を読む。color.diff=always の環境では色コードで
+      # 差分を読めず、何も検査せずに通ってしまうので、ここで色を切る。
+      env:
+        GIT_CONFIG_COUNT: "1"
+        GIT_CONFIG_KEY_0: color.diff
+        GIT_CONFIG_VALUE_0: "false"
+      run: gitleaks git --pre-commit --staged --redact --no-banner

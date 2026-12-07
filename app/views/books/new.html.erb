@@ -1,0 +1,15 @@
+<div id="book-registration">
+  <h1>本を登録</h1>
+
+  <% if flash[:alert] %>
+    <p role="alert"><%= flash[:alert] %></p>
+  <% end %>
+
+  <%= form_with url: lookups_path do |form| %>
+    <%= form.label :isbn, "ISBN" %>
+    <%= form.text_field :isbn, value: @isbn, required: true %>
+    <%= form.submit "照会" %>
+  <% end %>
+
+  <%= link_to "蔵書一覧", books_path %>
+</div>

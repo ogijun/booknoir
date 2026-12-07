@@ -1,0 +1,49 @@
+class BooksController < ApplicationController
+  def index
+    @books = Book.order(:title, :id)
+  end
+
+  def show
+    @book = Book.find(params[:id])
+  end
+
+  def new
+  end
+
+  def create
+    @book = Book.new(book_params)
+    @book.isbn13 = Isbn.from_input(@book.isbn13)
+    @book.isbn10 = Isbn.to_isbn10(@book.isbn13) if @book.isbn13
+    @authors = params[:authors].to_s
+    @provenance = params[:provenance].to_s
+    source = @provenance.present? ? LookupProvenance.verify(@provenance) : nil
+    if @provenance.present? && (source.nil? || source.fetch(:isbn13) != @book.isbn13)
+      @book.errors.add(:base, "照会結果を確認できません。ISBN をもう一度照会してください。")
+      return render :confirm, status: :unprocessable_content
+    end
+
+    @attribution = source&.fetch(:attribution)
+    @book.looked_up_at = source&.fetch(:fetched_at)
+    Book.transaction do
+      @book.save!
+      @authors.lines.map(&:strip).reject(&:blank?).uniq.each_with_index do |name, position|
+        author = Author.find_or_create_by!(name: name)
+        @book.authorships.create!(author: author, position: position)
+      end
+      @book.source_records.create!(source ? source.except(:isbn13) : { source: "manual", attribution: "手入力" })
+    end
+    redirect_to @book, status: :see_other
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => error
+    existing = Book.find_by(isbn13: @book.isbn13)
+    return redirect_to existing, status: :see_other if existing
+
+    @book.errors.add(:base, "保存できませんでした。入力内容を確認してください。") unless error.respond_to?(:record) && error.record == @book
+    render :confirm, status: :unprocessable_content
+  end
+
+  private
+
+  def book_params
+    params.expect(book: %i[ isbn13 title subtitle volume publisher published_on published_text pages language description binding acquired_on location status memo ])
+  end
+end

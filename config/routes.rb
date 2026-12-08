@@ -1,6 +1,5 @@
 Rails.application.routes.draw do
   resource :session
-  resources :passwords, param: :token
   resources :books, only: %i[ index show new create edit update ]
   resources :lookups, only: :create
   root "books#index"

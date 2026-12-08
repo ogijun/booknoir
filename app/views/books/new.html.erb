@@ -12,7 +12,7 @@
     <%= form.button "手入力で登録", name: :manual, value: "1" %>
     <button type="button" hidden data-barcode-target="start" data-action="barcode#start">カメラで読む</button>
     <button type="button" hidden data-barcode-target="stop" data-action="barcode#stop">カメラを閉じる</button>
-    <video hidden width="480" style="max-width:100%" playsinline muted data-barcode-target="video"></video>
+    <video hidden width="480" class="barcode-preview" playsinline muted data-barcode-target="video"></video>
     <p role="status" data-barcode-target="message"></p>
   <% end %>
 

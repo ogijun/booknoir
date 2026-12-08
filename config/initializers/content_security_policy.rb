@@ -10,7 +10,8 @@ Rails.application.configure do
     policy.frame_ancestors :none
   end
   config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }
-  config.content_security_policy_nonce_directives = %w[script-src]
+  # Turbo は進捗バーの <style> を差し込むので、style-src にも nonce を渡す。
+  config.content_security_policy_nonce_directives = %w[script-src style-src]
 
   config.action_dispatch.default_headers["Permissions-Policy"] =
     "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=(), display-capture=(), fullscreen=()"

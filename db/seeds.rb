@@ -7,3 +7,9 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
+
+if Rails.env.development? && ENV["BOOKNOIR_EMAIL"].present? && ENV["BOOKNOIR_PASSWORD"].present?
+  User.find_or_create_by!(email_address: ENV.fetch("BOOKNOIR_EMAIL")) do |user|
+    user.password = ENV.fetch("BOOKNOIR_PASSWORD")
+  end
+end

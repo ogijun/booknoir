@@ -63,6 +63,50 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  test "expired, modified and mismatched provenance can be saved manually after review" do
+    sign_in
+    stub_request(:get, "https://api.openbd.jp/v1/get?isbn=9784101010014")
+      .to_return(body: file_fixture("openbd.json").read)
+    post lookups_path, params: { isbn: "9784101010014" }
+    token = css_select('input[name="provenance"]').first["value"]
+    edited = { isbn13: "9784101010014", title: "訂正後" }
+
+    [
+      [ edited, token + "modified", 0 ],
+      [ edited.merge(isbn13: "9784088820958"), token, 0 ],
+      [ edited, token, 2.hours ]
+    ].each do |book_params, provenance, elapsed|
+      travel elapsed do
+        assert_no_difference "Book.count" do
+          post books_path, params: { book: book_params, provenance: provenance }
+        end
+        assert_response :unprocessable_content
+        assert_select 'input[name="provenance"]', count: 0
+        assert_select "p", text: /出典 手入力/
+        assert_select 'input[name="book[title]"][value="訂正後"]'
+      end
+    end
+
+    post books_path, params: { book: edited }
+    assert_equal "manual", Book.last.source_records.sole.source
+  end
+
+  test "validation failure retains signed attribution and imports the reading" do
+    sign_in
+    stub_request(:get, "https://api.openbd.jp/v1/get?isbn=9784101010014")
+      .to_return(body: file_fixture("openbd_subtitle.json").read)
+    post lookups_path, params: { isbn: "9784101010014" }
+    token = css_select('input[name="provenance"]').first["value"]
+    fields = { isbn13: "9784101010014" }
+    post books_path, params: { book: fields.merge(title: ""), provenance: token }
+    assert_response :unprocessable_content
+    assert_select "p", text: /出典 openBD/
+    assert_select 'input[name="provenance"]', count: 1
+
+    post books_path, params: { book: fields.merge(title: "訂正後"), authors: "夏目， 漱石， 1867-1916", provenance: token }
+    assert_equal [ "夏目漱石", "ナツメソウセキ" ], Book.last.authors.pick(:name, :name_kana)
+  end
+
   test "editing a saved book preserves its ISBN and original source" do
     sign_in
     book = Book.create!(isbn13: "9784101010014", title: "吾輩は猫である")

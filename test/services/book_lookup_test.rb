@@ -19,7 +19,29 @@ class BookLookupTest < ActiveSupport::TestCase
   test "NDL supplies a candidate when openBD times out" do
     stub_request(:get, OPENBD).to_timeout
     stub_request(:get, NDL).to_return(body: file_fixture("ndl.xml").read)
-    assert_equal "ndl", BookLookup.call(ISBN).source
+    candidate = BookLookup.call(ISBN)
+    assert_equal "ndl", candidate.source
+    assert_equal "吾輩は猫である", candidate.title
+    assert_equal [ "夏目漱石" ], candidate.authors
+    assert_equal 610, candidate.pages
+    assert_equal "2003.6", candidate.published_text
+    assert_nil candidate.published_on
+  end
+
+  test "openBD keeps usable summary with missing and array shaped ONIX" do
+    %w[openbd_no_onix.json openbd_array_onix.json].each do |name|
+      stub_request(:get, OPENBD).to_return(body: file_fixture(name).read)
+      candidate = Openbd.lookup(ISBN)
+      assert_equal "吾輩は猫である", candidate.title
+      assert_equal [ "夏目漱石" ], candidate.authors
+    end
+  end
+
+  test "openBD extracts subtitle content and author reading" do
+    stub_request(:get, OPENBD).to_return(body: file_fixture("openbd_subtitle.json").read)
+    candidate = Openbd.lookup(ISBN)
+    assert_equal "副題", candidate.subtitle
+    assert_equal({ "夏目漱石" => "ナツメソウセキ" }, candidate.author_readings)
   end
 
   test "failed responses lead to manual input" do

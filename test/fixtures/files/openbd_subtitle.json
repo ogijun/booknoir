@@ -1,0 +1,31 @@
+[
+  {
+    "summary": {
+      "isbn": "9784101010014",
+      "title": "吾輩は猫である",
+      "author": "夏目, 漱石, 1867-1916"
+    },
+    "onix": {
+      "DescriptiveDetail": {
+        "TitleDetail": {
+          "TitleElement": [
+            {
+              "Subtitle": {
+                "content": "副題",
+                "collationkey": "フクダイ"
+              }
+            }
+          ]
+        },
+        "Contributor": [
+          {
+            "PersonName": {
+              "content": "夏目, 漱石, 1867-1916",
+              "collationkey": "ナツメ, ソウセキ, 1867-1916"
+            }
+          }
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "summary": {
+      "isbn": "9784101010014",
+      "title": "吾輩は猫である",
+      "author": "夏目, 漱石, 1867-1916"
+    },
+    "onix": {
+      "DescriptiveDetail": {
+        "TitleDetail": [
+          {
+            "TitleElement": []
+          }
+        ]
+      }
+    }
+  }
+]

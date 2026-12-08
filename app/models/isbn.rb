@@ -5,7 +5,7 @@ module Isbn
     raw = text.to_s.unicode_normalize(:nfkc).strip
     return nil if raw.empty?
 
-    candidate = raw.delete("- ")
+    candidate = raw.sub(/\AISBN(?:\s*[-‐‑‒–—−]\s*(?:10|13))?\s*[:：]?/i, "").gsub(/[\p{Pd}\p{Z}\sー−]/, "")
     to_isbn13(candidate)
   end
 

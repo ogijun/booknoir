@@ -12,6 +12,12 @@ class IsbnTest < ActiveSupport::TestCase
     assert_equal "9784088820958", Isbn.from_input(" 9784088820958 ")
   end
 
+  test "ISBN 接頭辞と Unicode の区切り文字を読む" do
+    assert_equal "9784101010014", Isbn.from_input("ISBN978–4ー10−101001–4")
+    assert_equal "9784101010014", Isbn.from_input("ISBN-13: 978 4-10-101001-4")
+    assert_equal "9784101010014", Isbn.from_input("ISBN: 4-10-101001-3")
+  end
+
   test "全角の数字やハイフンも読む" do
     assert_equal "9784088820958", Isbn.from_input("９７８－４－０８－８８２０９５－８")
   end
@@ -22,7 +28,7 @@ class IsbnTest < ActiveSupport::TestCase
     assert_nil Isbn.from_input("9784088820959")
   end
 
-  test "Amazon 以外の URL や空は nil" do
+  test "URL や空は nil" do
     assert_nil Isbn.from_input("https://example.com/dp/4088820959")
     assert_nil Isbn.from_input("")
     assert_nil Isbn.from_input(nil)

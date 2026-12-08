@@ -19,7 +19,8 @@ class BooksController < ApplicationController
     @provenance = params[:provenance].to_s
     source = @provenance.present? ? LookupProvenance.verify(@provenance) : nil
     if @provenance.present? && (source.nil? || source.fetch(:isbn13) != @book.isbn13)
-      @book.errors.add(:base, "照会結果を確認できません。ISBN をもう一度照会してください。")
+      @provenance = nil
+      @book.errors.add(:base, "照会結果を確認できません。入力内容を確認して手入力として保存できます。")
       return render :confirm, status: :unprocessable_content
     end
 
@@ -27,8 +28,8 @@ class BooksController < ApplicationController
     @book.looked_up_at = source&.fetch(:fetched_at)
     Book.transaction do
       @book.save!
-      @book.replace_authors!(@authors)
-      @book.source_records.create!(source ? source.except(:isbn13) : { source: "manual", attribution: "手入力" })
+      @book.replace_authors!(@authors, readings: source&.fetch(:author_readings, {}) || {})
+      @book.source_records.create!(source ? source.except(:isbn13, :author_readings) : { source: "manual", attribution: "手入力" })
     end
     redirect_to @book, status: :see_other
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => error

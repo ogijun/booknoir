@@ -3,7 +3,7 @@
   <% {
     "ISBN-13" => @book.isbn13, "ISBN-10" => @book.isbn10, "副題" => @book.subtitle,
     "巻次" => @book.volume, "著者" => @book.authors.map(&:name).join("、"), "出版社" => @book.publisher,
-    "刊行日" => @book.published_on || @book.published_text, "ページ数" => @book.pages, "言語" => @book.language,
+    "刊行日" => @book.publication_label, "ページ数" => @book.pages, "言語" => @book.language,
     "概要" => @book.description, "判型・装幀" => @book.binding, "入手日" => @book.acquired_on,
     "保管場所" => @book.location, "状態" => { "owned" => "所蔵", "wanted" => "入手希望", "lent" => "貸出中" }[@book.status],
     "メモ" => @book.memo

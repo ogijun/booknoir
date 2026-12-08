@@ -9,29 +9,46 @@ module Openbd
     records = JSON.parse(body)
     return unless records.is_a?(Array)
 
-    record = records.first
-    summary = record&.fetch("summary", nil)
-    return unless summary && summary["isbn"] == isbn13 && summary["title"].present?
+    record = hash(records.first)
+    summary = hash(record["summary"])
+    return unless summary["isbn"] == isbn13 && text(summary["title"])
 
-    onix = record.fetch("onix", {})
-    detail = onix.fetch("DescriptiveDetail", {})
-    title = detail.fetch("TitleDetail", {}).fetch("TitleElement", {})
-    contributors = Array(detail["Contributor"]).filter_map do |person|
-      person.dig("PersonName", "content").presence || person.dig("CorporateName", "content").presence
+    onix = hash(record["onix"])
+    detail = hash(onix["DescriptiveDetail"])
+    title = entries(hash(detail["TitleDetail"])["TitleElement"]).find { |element| text(element["Subtitle"]) }
+    contributors = entries(detail["Contributor"]).each_with_object({}) do |person, names|
+      field = person["PersonName"] || person["CorporateName"]
+      name = AuthorName.normalize(text(field))
+      names[name] = AuthorName.normalize(hash(field)["collationkey"]).presence if name.present?
     end
-    extent = Array(detail["Extent"]).find { |entry| entry["ExtentUnit"] == "03" }
-    texts = Array(onix.fetch("CollateralDetail", {})["TextContent"])
+    extent = entries(detail["Extent"]).find { |entry| entry["ExtentUnit"] == "03" }
+    texts = entries(hash(onix["CollateralDetail"])["TextContent"])
     description = texts.find { |entry| entry["TextType"] == "03" } || texts.find { |entry| entry["TextType"] == "02" }
+    date = text(summary["pubdate"])
 
     BookCandidate.new(
-      title: summary["title"], subtitle: title["Subtitle"].presence, volume: summary["volume"].presence,
-      authors: contributors.presence || Array(summary["author"].presence), publisher: summary["publisher"].presence,
-      published_text: summary["pubdate"].presence, published_on: BookCandidate.publication_date(summary["pubdate"]),
-      pages: Integer(extent&.fetch("ExtentValue", nil), exception: false), description: description&.fetch("Text", nil),
-      binding: detail["ProductFormDescription"].presence || Array(detail["ProductFormDetail"]).join("、").presence,
+      title: text(summary["title"]), subtitle: text(title&.dig("Subtitle")), volume: text(summary["volume"]),
+      authors: contributors.keys.presence || Array(AuthorName.normalize(text(summary["author"])).presence),
+      author_readings: contributors.compact, publisher: text(summary["publisher"]),
+      published_text: date, published_on: BookCandidate.publication_date(date),
+      pages: Integer(extent&.dig("ExtentValue"), exception: false), description: text(description&.dig("Text")),
+      binding: text(detail["ProductFormDescription"]) || Array(detail["ProductFormDetail"]).grep(String).join("、").presence,
       isbn13: isbn13, isbn10: Isbn.to_isbn10(isbn13), source: "openbd", url: url, attribution: "openBD", payload: record
     )
-  rescue JSON::ParserError, TypeError, NoMethodError
+  rescue JSON::ParserError
     nil
+  end
+
+  def hash(value)
+    value.is_a?(Hash) ? value : {}
+  end
+
+  def entries(value)
+    value.is_a?(Hash) ? [ value ] : Array(value).grep(Hash)
+  end
+
+  def text(value)
+    value = value["content"] if value.is_a?(Hash)
+    value.presence if value.is_a?(String)
   end
 end

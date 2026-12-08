@@ -5,7 +5,7 @@ module LookupProvenance
 
   def sign(candidate)
     verifier.generate(
-      candidate.to_h.slice(:isbn13, :source, :url, :attribution, :payload).merge(fetched_at: Time.current.iso8601),
+      candidate.to_h.slice(:isbn13, :source, :url, :attribution, :payload, :author_readings).merge(fetched_at: Time.current.iso8601),
       purpose: PURPOSE, expires_in: 1.hour
     )
   end

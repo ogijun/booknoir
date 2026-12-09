@@ -16,18 +16,24 @@ class Book < ApplicationRecord
   validates :pages, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validate :valid_isbn13
 
+  after_commit -> { BookSearchIndex.refresh(self) }, on: %i[ create update ]
+  after_destroy_commit -> { BookSearchIndex.remove(self) }
+
   def replace_authors!(input, readings: {})
     names = input.lines.map { |line| AuthorName.normalize(line) }.reject(&:blank?).uniq
     existing = authorships.includes(:author).to_a
     return if names == existing.map { |authorship| authorship.author.name }
 
-    by_name = existing.index_by { |authorship| authorship.author.name }
-    authorships.destroy_all
-    names.each_with_index do |name, position|
-      prior = by_name[name]
-      author = prior&.author || Author.find_or_create_by!(name: name)
-      author.update!(name_kana: readings[name]) if author.name_kana.blank? && readings[name].present?
-      authorships.create!(author: author, position: position, role: prior&.role)
+    self.class.transaction do
+      by_name = existing.index_by { |authorship| authorship.author.name }
+      authorships.destroy_all
+      names.each_with_index do |name, position|
+        prior = by_name[name]
+        author = prior&.author || Author.find_or_create_by!(name: name)
+        author.update!(name_kana: readings[name]) if author.name_kana.blank? && readings[name].present?
+        authorships.create!(author: author, position: position, role: prior&.role)
+      end
+      BookSearchIndex.refresh(self)
     end
   end
 

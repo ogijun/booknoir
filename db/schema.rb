@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000002) do
   create_table "authors", force: :cascade do |t|
     t.string "name", null: false
     t.string "name_kana"
@@ -125,4 +125,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000001) do
   add_foreign_key "source_records", "books"
   add_foreign_key "taggings", "books"
   add_foreign_key "taggings", "tags"
+
+  # Virtual tables defined in this database.
+  # Note that virtual tables may not work with other database engines. Be careful if changing database.
+  create_virtual_table "books_fts", "fts5", ["title", "subtitle", "authors", "publisher", "memo", "tokenize='trigram'"]
 end

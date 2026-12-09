@@ -1,0 +1,98 @@
+require "test_helper"
+require "webmock/minitest"
+require "action_dispatch/system_test_case"
+
+class ShelfSystemTest < ActionDispatch::SystemTestCase
+  driven_by :selenium, using: :headless_firefox do |options|
+    options.binary = ENV["BOOKNOIR_FIREFOX_BINARY"] if ENV["BOOKNOIR_FIREFOX_BINARY"].present?
+  end
+
+  setup do
+    WebMock.disable_net_connect!(allow_localhost: true)
+    @book = Book.create!(isbn13: "9784101010014", title: "吾輩は猫である", memo: "新潮文庫の蔵書")
+    @book.replace_authors!("夏目漱石")
+    @other = Book.create!(isbn13: "9784088820958", title: "漫画の世界", status: :wanted)
+    @shelf = Shelf.create!(name: "お気に入り")
+    @shelf.shelvings.create!(book: @book)
+    @book.replace_tags!("文学")
+    @other.replace_tags!("漫画")
+    user = users(:one)
+    visit books_path
+    fill_in "email_address", with: user.email_address
+    fill_in "password", with: "password"
+    click_on "Sign in"
+    assert_selector "h1", text: "蔵書一覧"
+  end
+
+  test "shows covers with title and lead author" do
+    assert_equal "grid", page.evaluate_script("getComputedStyle(document.querySelector('.shelf-grid')).display")
+    within ".shelf-grid" do
+      assert_link @book.title
+      assert_text "夏目漱石"
+      assert_link @other.title
+    end
+  end
+
+  test "searches title and author terms together" do
+    fill_in "検索語", with: "吾輩は猫 漱石"
+    click_on "検索"
+    assert_link @book.title
+    assert_no_link @other.title
+  end
+
+  test "combines status, shelf and tag filters" do
+    select "所蔵", from: "状態"
+    select @shelf.name, from: "棚"
+    select "文学", from: "タグ"
+    click_on "検索"
+    assert_link @book.title
+    assert_no_link @other.title
+  end
+
+  test "opens a book in the detail frame and also supports direct visits" do
+    assert_selector "turbo-frame#book_detail:defined", visible: :all
+    click_on @book.title
+    within "turbo-frame#book_detail" do
+      assert_text "新潮文庫の蔵書"
+      assert_link "編集"
+    end
+    assert_current_path books_path
+    visit book_path(@book)
+    assert_text "新潮文庫の蔵書"
+  end
+
+  test "assigns and clears shelves and tags from book editing" do
+    visit edit_book_path(@other)
+    check @shelf.name
+    fill_in "タグ（カンマ区切り）", with: "ＳＦ, 漫画"
+    click_on "保存"
+    assert_current_path book_path(@other)
+    @other.reload
+    assert_includes @other.shelves.pluck(:id), @shelf.id
+    assert_includes @other.tags.pluck(:name), "SF"
+
+    click_on "編集"
+    uncheck @shelf.name
+    fill_in "タグ（カンマ区切り）", with: ""
+    click_on "保存"
+    assert_current_path book_path(@other)
+    @other.reload
+    assert_empty @other.shelves
+    assert_empty @other.tags
+  end
+
+  test "creates edits and deletes shelves" do
+    click_on "棚を管理"
+    click_on "棚を作成"
+    fill_in "棚の名前", with: "新しい棚"
+    click_on "保存"
+    click_on "新しい棚を編集"
+    fill_in "棚の名前", with: "読書会"
+    click_on "保存"
+    assert_link "読書会", href: books_path(shelf_id: Shelf.find_by!(name: "読書会").id)
+    within "li", text: "読書会" do
+      click_on "削除"
+    end
+    assert_no_link "読書会"
+  end
+end

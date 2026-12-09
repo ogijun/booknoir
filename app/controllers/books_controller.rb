@@ -2,7 +2,10 @@ class BooksController < ApplicationController
   before_action :set_book, only: %i[ show edit update ]
 
   def index
-    @books = Book.order(:title, :id)
+    @filters = params.slice(:q, :status, :shelf_id, :tag).permit(:q, :status, :shelf_id, :tag)
+    @books = BookSearch.call(@filters).includes(:authors).order(:title, :id)
+    @shelves = Shelf.order(:position, :id)
+    @tags = Tag.order(:name)
   end
 
   def show
@@ -50,7 +53,7 @@ class BooksController < ApplicationController
   def update
     @authors = params[:authors].to_s
     @shelves = Shelf.order(:position, :id)
-    selected = params.permit(shelf_ids: [])[:shelf_ids]
+    selected = params.slice(:shelf_ids).permit(shelf_ids: [])[:shelf_ids]
     @selected_shelves = selected ? selected.filter_map { |id| Integer(id, exception: false) } : @book.shelf_ids
     @tag_names = params[:tag_names].to_s
     Book.transaction do

@@ -4,4 +4,5 @@ class Shelf < ApplicationRecord
 
   normalizes :name, with: ->(name) { name.strip }
   validates :name, presence: true, uniqueness: true
+  validates :position, numericality: { only_integer: true }
 end

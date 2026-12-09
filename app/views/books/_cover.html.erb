@@ -1,0 +1,11 @@
+<li class="shelf-book">
+  <%= link_to book_path(book), class: ["book-cover", book_cover_color(book)],
+      aria: { label: book.title }, data: { turbo_frame: "book_detail" } do %>
+    <span class="book-cover__artwork">
+      <span class="book-cover__title"><%= book.title %></span>
+      <% if (author = book.authors.first) %>
+        <span class="book-cover__author"><%= author.name %></span>
+      <% end %>
+    </span>
+  <% end %>
+</li>

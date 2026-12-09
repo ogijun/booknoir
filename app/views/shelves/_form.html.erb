@@ -1,0 +1,16 @@
+<% if shelf.errors.any? %>
+  <ul role="alert">
+    <% shelf.errors.full_messages.each do |message| %>
+      <li><%= message %></li>
+    <% end %>
+  </ul>
+<% end %>
+
+<%= form_with model: shelf do |form| %>
+  <p><%= form.label :name, "棚の名前" %> <%= form.text_field :name, required: true %></p>
+  <p><%= form.label :description, "説明" %> <%= form.text_area :description %></p>
+  <p><%= form.label :position, "表示順" %> <%= form.number_field :position, required: true %></p>
+  <%= form.submit "保存" %>
+<% end %>
+
+<%= link_to "棚の管理に戻る", shelves_path %>

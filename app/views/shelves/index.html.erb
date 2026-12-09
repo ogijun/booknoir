@@ -1,0 +1,14 @@
+<h1>棚の管理</h1>
+<%= link_to "棚を作成", new_shelf_path %>
+<%= link_to "蔵書一覧", books_path %>
+
+<ul>
+  <% @shelves.each do |shelf| %>
+    <li>
+      <%= link_to shelf.name, books_path(shelf_id: shelf.id) %>
+      <%= link_to "#{shelf.name}を編集", edit_shelf_path(shelf) %>
+      <%= button_to "削除", shelf_path(shelf), method: :delete %>
+      <% if shelf.description.present? %><p><%= shelf.description %></p><% end %>
+    </li>
+  <% end %>
+</ul>

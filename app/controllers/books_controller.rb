@@ -41,14 +41,23 @@ class BooksController < ApplicationController
   end
 
   def edit
+    @shelves = Shelf.order(:position, :id)
+    @selected_shelves = @book.shelf_ids
+    @tag_names = @book.tags.order(:name).pluck(:name).join(", ")
     @authors = @book.authors.map(&:name).join("\n")
   end
 
   def update
     @authors = params[:authors].to_s
+    @shelves = Shelf.order(:position, :id)
+    selected = params.permit(shelf_ids: [])[:shelf_ids]
+    @selected_shelves = selected ? selected.filter_map { |id| Integer(id, exception: false) } : @book.shelf_ids
+    @tag_names = params[:tag_names].to_s
     Book.transaction do
       @book.update!(book_params)
       @book.replace_authors!(@authors) if params.key?(:authors)
+      @book.replace_shelves!(@selected_shelves) if selected
+      @book.replace_tags!(@tag_names) if params.key?(:tag_names)
     end
     redirect_to @book, status: :see_other
   rescue ActiveRecord::RecordInvalid => error

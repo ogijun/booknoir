@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000001) do
   create_table "authors", force: :cascade do |t|
     t.string "name", null: false
     t.string "name_kana"
@@ -64,6 +64,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "shelves", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "description"
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_shelves_on_name", unique: true
+  end
+
+  create_table "shelvings", force: :cascade do |t|
+    t.integer "shelf_id", null: false
+    t.integer "book_id", null: false
+    t.integer "position", default: 0, null: false
+    t.index ["book_id"], name: "index_shelvings_on_book_id"
+    t.index ["shelf_id", "book_id"], name: "index_shelvings_on_shelf_id_and_book_id", unique: true
+    t.index ["shelf_id"], name: "index_shelvings_on_shelf_id"
+  end
+
   create_table "source_records", force: :cascade do |t|
     t.integer "book_id", null: false
     t.string "source", null: false
@@ -74,6 +92,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["book_id"], name: "index_source_records_on_book_id"
+  end
+
+  create_table "taggings", force: :cascade do |t|
+    t.integer "tag_id", null: false
+    t.integer "book_id", null: false
+    t.index ["book_id"], name: "index_taggings_on_book_id"
+    t.index ["tag_id", "book_id"], name: "index_taggings_on_tag_id_and_book_id", unique: true
+    t.index ["tag_id"], name: "index_taggings_on_tag_id"
+  end
+
+  create_table "tags", force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_tags_on_name", unique: true
   end
 
   create_table "users", force: :cascade do |t|
@@ -87,5 +120,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
   add_foreign_key "authorships", "authors"
   add_foreign_key "authorships", "books"
   add_foreign_key "sessions", "users"
+  add_foreign_key "shelvings", "books"
+  add_foreign_key "shelvings", "shelves"
   add_foreign_key "source_records", "books"
+  add_foreign_key "taggings", "books"
+  add_foreign_key "taggings", "tags"
 end

@@ -3,6 +3,11 @@ class Book < ApplicationRecord
   has_many :authors, through: :authorships
   has_many :source_records, dependent: :destroy
 
+  has_many :shelvings, dependent: :destroy
+  has_many :shelves, through: :shelvings
+  has_many :taggings, dependent: :destroy
+  has_many :tags, through: :taggings
+
   enum :status, { owned: "owned", wanted: "wanted", lent: "lent" }, validate: true
   enum :cover_status, { none: "none", official: "official", own: "own" }, prefix: true, validate: true
 
@@ -23,6 +28,20 @@ class Book < ApplicationRecord
       author = prior&.author || Author.find_or_create_by!(name: name)
       author.update!(name_kana: readings[name]) if author.name_kana.blank? && readings[name].present?
       authorships.create!(author: author, position: position, role: prior&.role)
+    end
+  end
+
+  def replace_tags!(input)
+    names = input.unicode_normalize(:nfkc).split(",").map(&:strip).reject(&:blank?).uniq
+    self.tags = names.map { |name| Tag.find_or_create_by!(name: name) }
+  end
+
+  def replace_shelves!(ids)
+    selected = Shelf.where(id: ids).pluck(:id)
+    shelvings.where.not(shelf_id: selected).destroy_all
+    (selected - shelvings.pluck(:shelf_id)).each do |id|
+      position = Shelving.where(shelf_id: id).maximum(:position).to_i + 1
+      shelvings.create!(shelf_id: id, position: position)
     end
   end
 

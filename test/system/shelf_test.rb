@@ -50,6 +50,7 @@ class ShelfSystemTest < ActionDispatch::SystemTestCase
   end
 
   test "opens a book in the detail frame and also supports direct visits" do
+    visit books_path
     assert_selector "turbo-frame#book_detail:defined", visible: :all
     click_on @book.title
     within "turbo-frame#book_detail" do
@@ -90,8 +91,17 @@ class ShelfSystemTest < ActionDispatch::SystemTestCase
     fill_in "棚の名前", with: "読書会"
     click_on "保存"
     assert_link "読書会", href: books_path(shelf_id: Shelf.find_by!(name: "読書会").id)
-    within "li", text: "読書会" do
-      click_on "削除"
+    visit shelves_path
+    assert_selector("form[data-turbo-confirm]", minimum: 1) do
+      page.evaluate_script("Boolean(window.Turbo?.session?.started)")
+    end
+    dismiss_confirm("棚を削除しますか？本は消えません。") do
+      within("li", text: "読書会") { click_on "削除" }
+    end
+    assert_link "読書会"
+
+    accept_confirm("棚を削除しますか？本は消えません。") do
+      within("li", text: "読書会") { click_on "削除" }
     end
     assert_no_link "読書会"
   end

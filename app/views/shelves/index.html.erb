@@ -7,7 +7,7 @@
     <li>
       <%= link_to shelf.name, books_path(shelf_id: shelf.id) %>
       <%= link_to "#{shelf.name}を編集", edit_shelf_path(shelf) %>
-      <%= button_to "削除", shelf_path(shelf), method: :delete %>
+      <%= button_to "削除", shelf_path(shelf), method: :delete, form: { data: { turbo_confirm: "棚を削除しますか？本は消えません。" } } %>
       <% if shelf.description.present? %><p><%= shelf.description %></p><% end %>
     </li>
   <% end %>

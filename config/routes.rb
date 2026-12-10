@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   resource :session
   resources :books, only: %i[ index show new create edit update ]
+  resources :shelves, except: :show
   resources :lookups, only: :create
   root "books#index"
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

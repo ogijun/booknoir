@@ -1,9 +1,46 @@
-<h1>蔵書一覧</h1>
-<%= link_to "本を登録", new_book_path %>
-<%= button_to "ログアウト", session_path, method: :delete %>
+<header class="catalog-heading">
+  <h1>蔵書一覧</h1>
+  <nav aria-label="蔵書管理">
+    <%= link_to "本を登録", new_book_path %>
+    <%= link_to "棚を管理", shelves_path %>
+    <%= button_to "ログアウト", session_path, method: :delete %>
+  </nav>
+</header>
 
-<ul>
-  <% @books.each do |book| %>
-    <li><%= link_to book.title, book %></li>
+<%= form_with url: books_path, method: :get, class: "shelf-filters" do |form| %>
+  <div>
+    <%= form.label :q, "検索語" %>
+    <%= form.search_field :q, value: @filters[:q] %>
+  </div>
+  <div>
+    <%= form.label :status, "状態" %>
+    <%= form.select :status, options_for_select([["所蔵", "owned"], ["入手希望", "wanted"], ["貸出中", "lent"]], @filters[:status]), include_blank: "すべて" %>
+  </div>
+  <div>
+    <%= form.label :shelf_id, "棚" %>
+    <%= form.collection_select :shelf_id, @shelves, :id, :name, { selected: @filters[:shelf_id], include_blank: "すべて" } %>
+  </div>
+  <div>
+    <%= form.label :tag, "タグ" %>
+    <%= form.collection_select :tag, @tags, :name, :name, { selected: @filters[:tag], include_blank: "すべて" } %>
+  </div>
+  <%= form.submit "検索" %>
+  <% if @filters.values.any?(&:present?) %>
+    <%= link_to "絞り込みを解除", books_path %>
   <% end %>
-</ul>
+<% end %>
+
+<div class="shelf-layout">
+  <section class="shelf-catalog" aria-label="表紙一覧">
+    <% if @books.present? %>
+      <ul class="shelf-grid">
+        <%= render partial: "cover", collection: @books, as: :book %>
+      </ul>
+    <% else %>
+      <p><%= @filters.values.any?(&:present?) ? "条件に一致する本がありません。" : "登録済みの本がありません。" %></p>
+    <% end %>
+  </section>
+  <aside class="shelf-detail" aria-label="書籍詳細">
+    <%= turbo_frame_tag "book_detail", autoscroll: true, data: { autoscroll_block: "nearest" } %>
+  </aside>
+</div>

@@ -24,5 +24,18 @@
   <p><%= form.label :location, "保管場所" %> <%= form.text_field :location %></p>
   <p><%= form.label :status, "状態" %> <%= form.select :status, [ [ "所蔵", "owned" ], [ "入手希望", "wanted" ], [ "貸出中", "lent" ] ] %></p>
   <p><%= form.label :memo, "メモ" %> <%= form.text_area :memo %></p>
+  <% if @book.persisted? %>
+    <fieldset>
+      <legend>棚</legend>
+      <%= hidden_field_tag "shelf_ids[]", "", id: nil %>
+      <% @shelves.each do |shelf| %>
+        <p>
+          <%= check_box_tag "shelf_ids[]", shelf.id, @selected_shelves.include?(shelf.id), id: dom_id(shelf, :select) %>
+          <%= label_tag dom_id(shelf, :select), shelf.name %>
+        </p>
+      <% end %>
+    </fieldset>
+    <p><%= label_tag :tag_names, "タグ（カンマ区切り）" %> <%= text_field_tag :tag_names, @tag_names %></p>
+  <% end %>
   <%= form.submit "保存" %>
 <% end %>

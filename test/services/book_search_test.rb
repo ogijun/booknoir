@@ -39,4 +39,27 @@ class BookSearchTest < ActiveSupport::TestCase
     BookSearchIndex.rebuild
     assert_equal [ @book ], BookSearch.call(q: "吾輩は猫").to_a
   end
+
+  test "matches a short term in memo" do
+    assert_equal [ @book ], BookSearch.call(q: "文豪").to_a
+  end
+
+  test "treats control characters as word boundaries" do
+    assert_equal [ @book ], BookSearch.call(q: "文豪の小説\0夏目漱石").to_a
+  end
+
+  test "uses only the first ten terms" do
+    words = [ "夏目漱石" ] * 10 + [ "ありません" ] * 1000
+    assert_equal [ @book ], BookSearch.call(q: words.join(" ")).to_a
+  end
+
+  test "rolls back book changes if the index cannot be written" do
+    Book.connection.execute("DROP TABLE books_fts")
+
+    assert_raises(ActiveRecord::StatementInvalid) { @book.update!(title: "変更") }
+    assert_equal "吾輩は猫である", @book.reload.title
+
+    assert_raises(ActiveRecord::StatementInvalid) { @book.destroy! }
+    assert Book.exists?(@book.id)
+  end
 end

@@ -1,6 +1,8 @@
 class CreateBookSearchIndex < ActiveRecord::Migration[8.1]
+  COLUMNS = [ "title", "subtitle", "authors", "publisher", "memo", "tokenize='trigram'" ].freeze
+
   def up
-    create_virtual_table :books_fts, :fts5, [ "title", "subtitle", "authors", "publisher", "memo", "tokenize='trigram'" ]
+    create_virtual_table :books_fts, :fts5, COLUMNS
     execute <<~SQL
       INSERT INTO books_fts(rowid, title, subtitle, authors, publisher, memo)
       SELECT books.id, books.title, books.subtitle, (
@@ -13,6 +15,6 @@ class CreateBookSearchIndex < ActiveRecord::Migration[8.1]
   end
 
   def down
-    drop_virtual_table :books_fts
+    drop_virtual_table :books_fts, :fts5, COLUMNS
   end
 end

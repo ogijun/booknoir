@@ -16,8 +16,8 @@ class Book < ApplicationRecord
   validates :pages, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validate :valid_isbn13
 
-  after_commit -> { BookSearchIndex.refresh(self) }, on: %i[ create update ]
-  after_destroy_commit -> { BookSearchIndex.remove(self) }
+  after_save -> { BookSearchIndex.refresh(self) }
+  after_destroy -> { BookSearchIndex.remove(self) }
 
   def replace_authors!(input, readings: {})
     names = input.lines.map { |line| AuthorName.normalize(line) }.reject(&:blank?).uniq
@@ -39,7 +39,13 @@ class Book < ApplicationRecord
 
   def replace_tags!(input)
     names = input.unicode_normalize(:nfkc).split(",").map(&:strip).reject(&:blank?).uniq
-    self.tags = names.map { |name| Tag.find_or_create_by!(name: name) }
+    self.class.transaction do
+      previous_ids = tag_ids
+      selected = names.map { |name| Tag.find_or_create_by!(name: name) }
+      self.tags = selected
+      removed_ids = previous_ids - selected.map(&:id)
+      Tag.where(id: removed_ids).where.not(id: Tagging.select(:tag_id)).delete_all unless removed_ids.empty?
+    end
   end
 
   def replace_shelves!(ids)

@@ -1,0 +1,59 @@
+<h1>公開リストを編集</h1>
+<% if flash[:alert] %><p role="alert"><%= flash[:alert] %></p><% end %>
+<nav>
+  <%= link_to "公開リスト一覧", publications_path %>
+  <%= link_to "プレビュー", preview_publication_path(@publication), data: { turbo: false } %>
+</nav>
+
+<%= render "form" %>
+
+<% if @publication.published_at %>
+  <p><%= link_to "公開ページを開く", public_publication_path(@publication.slug), data: { turbo: false } %></p>
+  <%= button_to "非公開にする", unpublish_publication_path(@publication), method: :delete %>
+<% else %>
+  <%= button_to "公開する", publish_publication_path(@publication) %>
+<% end %>
+
+<p>非公開にしても、閲覧済みのブラウザなどでは最大1分表示されることがあります。</p>
+
+<h2>掲載する本</h2>
+<% if @shelves.any? %>
+  <%= form_with url: import_shelf_publication_path(@publication) do |form| %>
+    <%= form.label :shelf_id, "棚" %>
+    <%= form.collection_select :shelf_id, @shelves, :id, :name %>
+    <%= form.submit "棚から取り込む" %>
+  <% end %>
+<% end %>
+
+<%= form_with url: edit_publication_path(@publication), method: :get do |form| %>
+  <%= form.label :q, "ISBN または書名" %>
+  <%= form.search_field :q, value: @query %>
+  <%= form.submit "蔵書を検索" %>
+<% end %>
+<% if @matches&.any? %>
+  <ul>
+    <% @matches.each do |book| %>
+      <li><%= button_to "#{book.title}を追加", publication_items_path(@publication), params: { book_id: book.id } %></li>
+    <% end %>
+  </ul>
+<% elsif @matches %>
+  <p>追加できる本が見つかりませんでした。</p>
+<% end %>
+
+<ol>
+  <% @items.each_with_index do |item, index| %>
+    <li>
+      <h3><%= item.book.title %></h3>
+      <% if index.positive? %><%= button_to "上へ", publication_item_path(@publication, item), method: :patch, params: { direction: "up" } %><% end %>
+      <% if index + 1 < @items.size %><%= button_to "下へ", publication_item_path(@publication, item), method: :patch, params: { direction: "down" } %><% end %>
+      <%= form_with model: item, url: publication_item_path(@publication, item), namespace: dom_id(item) do |form| %>
+        <%= form.label :note, "公開コメント" %>
+        <%= form.text_area :note, maxlength: 1000 %>
+        <%= form.submit "コメントを保存" %>
+      <% end %>
+      <%= button_to "リストから外す", publication_item_path(@publication, item), method: :delete %>
+    </li>
+  <% end %>
+</ol>
+<%= button_to "公開リストを削除", publication_path(@publication), method: :delete,
+      form: { data: { turbo_confirm: "公開リストを削除しますか？蔵書は消えません。" } } %>

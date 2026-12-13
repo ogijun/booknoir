@@ -1,0 +1,10 @@
+<% if @publication.errors.any? %>
+  <ul role="alert">
+    <% @publication.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+  </ul>
+<% end %>
+<%= form_with model: @publication do |form| %>
+  <p><%= form.label :title, "タイトル" %> <%= form.text_field :title, required: true, maxlength: 200 %></p>
+  <p><%= form.label :description, "公開する解説" %> <%= form.text_area :description, maxlength: 2000 %></p>
+  <%= form.submit "保存" %>
+<% end %>

@@ -1,0 +1,24 @@
+<main class="public-reading-list">
+  <h1><%= @title %></h1>
+  <% if @description.present? %><p class="publication-text"><%= @description %></p><% end %>
+
+  <ol class="publication-entries">
+    <% @entries.each do |entry| %>
+      <li class="publication-entry">
+        <div class="book-cover <%= entry.cover_color %>" aria-hidden="true">
+          <%= render "books/cover_artwork", title: entry.title, author: entry.authors.first %>
+        </div>
+        <div>
+          <h2><%= entry.title %></h2>
+          <% if entry.subtitle.present? %><p><%= entry.subtitle %></p><% end %>
+          <p><%= [entry.volume, entry.authors.join("、"), entry.publisher, entry.publication_date].compact_blank.join(" · ") %></p>
+          <p>ISBN <%= entry.isbn %></p>
+          <% if entry.note.present? %><p class="publication-text"><%= entry.note %></p><% end %>
+          <% entry.sources.each do |source| %>
+            <p><%= sanitize(tag.a(source.attribution, href: source.url), tags: %w[a], attributes: %w[href]) %></p>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ol>
+</main>

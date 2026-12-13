@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_000001) do
   create_table "authors", force: :cascade do |t|
     t.string "name", null: false
     t.string "name_kana"
@@ -53,6 +53,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["isbn13"], name: "index_books_on_isbn13", unique: true
+  end
+
+  create_table "publication_items", force: :cascade do |t|
+    t.integer "publication_id", null: false
+    t.integer "book_id", null: false
+    t.integer "position", default: 0, null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["book_id"], name: "index_publication_items_on_book_id"
+    t.index ["publication_id", "book_id"], name: "index_publication_items_on_publication_id_and_book_id", unique: true
+    t.index ["publication_id"], name: "index_publication_items_on_publication_id"
+  end
+
+  create_table "publications", force: :cascade do |t|
+    t.string "title", null: false
+    t.string "slug", null: false
+    t.text "description"
+    t.datetime "published_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_publications_on_slug", unique: true
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -119,6 +141,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_000002) do
 
   add_foreign_key "authorships", "authors"
   add_foreign_key "authorships", "books"
+  add_foreign_key "publication_items", "books"
+  add_foreign_key "publication_items", "publications"
   add_foreign_key "sessions", "users"
   add_foreign_key "shelvings", "books"
   add_foreign_key "shelvings", "shelves"

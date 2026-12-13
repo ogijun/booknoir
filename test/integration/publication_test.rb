@@ -32,8 +32,8 @@ class PublicationTest < ActionDispatch::IntegrationTest
     assert_equal "noindex", response.headers["X-Robots-Tag"]
     assert_nil response.headers["Set-Cookie"]
     assert_includes response.headers["Cache-Control"], "public"
-    assert_includes response.headers["Cache-Control"], "max-age=300"
-    assert response.headers["Last-Modified"]
+    assert_includes response.headers["Cache-Control"], "max-age=60"
+    assert_nil response.headers["Last-Modified"]
     etag = response.headers.fetch("ETag")
     get @path, headers: { "If-None-Match" => etag }
     assert_response :not_modified
@@ -106,5 +106,48 @@ class PublicationTest < ActionDispatch::IntegrationTest
       delete publication_path(publication)
     end
     assert_not Publication.exists?(publication.id)
+  end
+
+  test "public ETag tracks comments and sources and never validates an unpublished list" do
+    @publication.update!(published_at: Time.current)
+    get @path
+    first_etag = response.headers.fetch("ETag")
+    @book.update!(memo: "私蔵メモの改訂")
+    get @path, headers: { "If-None-Match" => first_etag }
+    assert_response :not_modified
+    @publication.publication_items.sole.update!(note: "コメント変更")
+    get @path, headers: { "If-None-Match" => first_etag }
+    assert_response :ok
+    second_etag = response.headers.fetch("ETag")
+    assert_not_equal first_etag, second_etag
+
+    @book.source_records.find_by!(source: :ndl).update!(url: "https://reader:password@example.org/updated")
+    get @path, headers: { "If-None-Match" => second_etag }
+    assert_response :ok
+    third_etag = response.headers.fetch("ETag")
+    assert_not_equal second_etag, third_etag
+    assert_select "a[href='https://example.org/updated']"
+    assert_not_includes response.body, "reader:password"
+
+    @publication.update!(published_at: nil)
+    get @path, headers: { "If-None-Match" => third_etag }
+    assert_response :not_found
+    assert_nil response.headers["Set-Cookie"]
+    get "/p/does-not-exist"
+    assert_response :not_found
+    assert_nil response.headers["Set-Cookie"]
+  end
+
+  test "public entry source is namespaced, publication slug is readonly, and public text has limits" do
+    assert_equal "PublicEntry::Source", PublicEntry::Source.name
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { @publication.slug = "replacement" }
+    @publication.assign_attributes(title: "本" * 201, description: "本" * 2001)
+    assert_not @publication.valid?
+    assert @publication.errors[:title].any?
+    assert @publication.errors[:description].any?
+    item = @publication.publication_items.sole
+    item.note = "本" * 1001
+    assert_not item.valid?
+    assert item.errors[:note].any?
   end
 end

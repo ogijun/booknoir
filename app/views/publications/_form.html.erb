@@ -4,7 +4,7 @@
   </ul>
 <% end %>
 <%= form_with model: @publication do |form| %>
-  <p><%= form.label :title, "タイトル" %> <%= form.text_field :title, required: true %></p>
-  <p><%= form.label :description, "公開する解説" %> <%= form.text_area :description %></p>
+  <p><%= form.label :title, "タイトル" %> <%= form.text_field :title, required: true, maxlength: 200 %></p>
+  <p><%= form.label :description, "公開する解説" %> <%= form.text_area :description, maxlength: 2000 %></p>
   <%= form.submit "保存" %>
 <% end %>

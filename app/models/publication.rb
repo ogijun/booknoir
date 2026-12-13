@@ -4,6 +4,8 @@ class Publication < ApplicationRecord
   attr_readonly :slug
   before_validation :assign_slug, on: :create
   validates :title, :slug, presence: true
+  validates :title, length: { maximum: 200 }
+  validates :description, length: { maximum: 2000 }
 
   scope :published, -> { where.not(published_at: nil) }
 

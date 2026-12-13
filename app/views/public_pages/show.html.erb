@@ -11,7 +11,7 @@
         <div>
           <h2><%= entry.title %></h2>
           <% if entry.subtitle.present? %><p><%= entry.subtitle %></p><% end %>
-          <p><%= [entry.volume, entry.authors.join("、").presence, entry.publisher, entry.publication_date].compact.join(" · ") %></p>
+          <p><%= [entry.volume, entry.authors.join("、"), entry.publisher, entry.publication_date].compact_blank.join(" · ") %></p>
           <p>ISBN <%= entry.isbn %></p>
           <% if entry.note.present? %><p class="publication-text"><%= entry.note %></p><% end %>
           <% entry.sources.each do |source| %>

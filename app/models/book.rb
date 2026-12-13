@@ -35,7 +35,6 @@ class Book < ApplicationRecord
         authorships.create!(author: author, position: position, role: prior&.role)
       end
       BookSearchIndex.refresh(self)
-      touch
     end
   end
 

@@ -14,7 +14,9 @@ class PublicationItemsController < ApplicationController
     when "down"
       @publication.move_item!(@item, 1)
     else
-      @item.update!(params.expect(publication_item: [ :note ]))
+      unless @item.update(params.expect(publication_item: [ :note ]))
+        return redirect_to edit_publication_path(@publication), alert: @item.errors.full_messages.to_sentence, status: :see_other
+      end
     end
     redirect_to edit_publication_path(@publication), status: :see_other
   end

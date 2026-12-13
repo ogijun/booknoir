@@ -1,12 +1,6 @@
-require "test_helper"
-require "webmock/minitest"
-require "action_dispatch/system_test_case"
+require "application_system_test_case"
 
-class ShelfSystemTest < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_firefox do |options|
-    options.binary = ENV["BOOKNOIR_FIREFOX_BINARY"] if ENV["BOOKNOIR_FIREFOX_BINARY"].present?
-  end
-
+class ShelfSystemTest < ApplicationSystemTestCase
   setup do
     WebMock.disable_net_connect!(allow_localhost: true)
     @book = Book.create!(isbn13: "9784101010014", title: "吾輩は猫である", memo: "新潮文庫の蔵書")

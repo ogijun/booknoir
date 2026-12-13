@@ -1,10 +1,6 @@
-require "test_helper"
-require "webmock/minitest"
-require "action_dispatch/system_test_case"
+require "application_system_test_case"
 
-class RegistrationSystemTest < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_firefox
-
+class RegistrationSystemTest < ApplicationSystemTestCase
   test "sign in, review openBD metadata and save edited title with its source" do
     WebMock.disable_net_connect!(allow_localhost: true)
     User.create!(email_address: "reader@example.test", password: "test-password")

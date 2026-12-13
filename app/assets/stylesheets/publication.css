@@ -1,0 +1,32 @@
+.publication-page {
+  background: #f8f3e9;
+  color: #302218;
+}
+
+.public-reading-list {
+  max-width: 52rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.publication-entries {
+  padding: 0;
+  list-style: none;
+}
+
+.publication-entry {
+  display: grid;
+  grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: 1rem;
+  border-top: 1px solid #c6ad94;
+  overflow-wrap: anywhere;
+}
+
+.publication-entry h2 {
+  margin-top: 0;
+}
+
+.publication-text {
+  white-space: pre-wrap;
+}

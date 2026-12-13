@@ -1,0 +1,13 @@
+<h1>公開リスト</h1>
+<nav>
+  <%= link_to "公開リストを作成", new_publication_path %>
+  <%= link_to "蔵書一覧", books_path %>
+</nav>
+<ul>
+  <% @publications.each do |publication| %>
+    <li>
+      <%= link_to publication.title, edit_publication_path(publication) %>
+      <%= publication.published_at ? "公開中" : "下書き" %>
+    </li>
+  <% end %>
+</ul>

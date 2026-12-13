@@ -3,6 +3,16 @@ Rails.application.routes.draw do
   resources :books, only: %i[ index show new create edit update ]
   resources :shelves, except: :show
   resources :lookups, only: :create
+  resources :publications, except: :show do
+    member do
+      get :preview
+      post :publish
+      delete :unpublish
+      post :import_shelf
+    end
+    resources :items, only: %i[ create update destroy ], controller: :publication_items
+  end
+  get "p/:slug", to: "public_pages#show", as: :public_publication
   root "books#index"
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

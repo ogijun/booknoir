@@ -7,6 +7,7 @@ class Book < ApplicationRecord
   has_many :shelves, through: :shelvings
   has_many :taggings, dependent: :destroy
   has_many :tags, through: :taggings
+  has_many :publication_items, dependent: :destroy
 
   enum :status, { owned: "owned", wanted: "wanted", lent: "lent" }, validate: true
   enum :cover_status, { none: "none", official: "official", own: "own" }, prefix: true, validate: true
@@ -34,6 +35,7 @@ class Book < ApplicationRecord
         authorships.create!(author: author, position: position, role: prior&.role)
       end
       BookSearchIndex.refresh(self)
+      touch
     end
   end
 

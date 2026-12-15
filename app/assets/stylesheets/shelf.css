@@ -123,7 +123,16 @@
 
 .shelf-section {
   content-visibility: auto;
-  contain-intrinsic-size: auto 52rem;
+}
+
+.shelf-catalog {
+  container-type: inline-size;
+}
+
+/* 200 covers at 13rem per row. The measured size is reused after rendering. */
+.shelf-section--full {
+  contain-intrinsic-block-size: auto 442rem;
+  contain-intrinsic-block-size: auto calc(13rem * round(up, 200 / max(1, round(down, (100cqw - 2rem) / 8rem, 1)), 1));
 }
 
 .shelf-catalog turbo-frame {

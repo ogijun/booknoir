@@ -1,5 +1,10 @@
 <%= turbo_frame_tag "shelf_page_#{@page}" do %>
   <% if @books.any? %>
     <%= render "shelf_section" %>
+    <% if @next_page %>
+      <%= turbo_stream.after "shelf_page_#{@page}" do %>
+        <%= render "shelf_next" %>
+      <% end %>
+    <% end %>
   <% end %>
 <% end %>

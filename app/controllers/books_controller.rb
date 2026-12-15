@@ -5,6 +5,8 @@ class BooksController < ApplicationController
 
   def index
     load_shelf_page
+    return redirect_to books_path(@filters.to_h) if @page > 1 && @books.empty?
+
     @shelves = Shelf.order(:position, :id)
     @tags = Tag.order(:name)
   end
@@ -83,6 +85,7 @@ class BooksController < ApplicationController
   def load_shelf_page
     @filters = params.slice(:q, :status, :shelf_id, :tag).permit(:q, :status, :shelf_id, :tag)
     @page = params[:page].to_s.to_i.clamp(1, 1_000_000)
+    # Concurrent edits may move entries between OFFSET pages in this private catalog.
     books = BookSearch.call(@filters).includes(:authors).order(:title, :id)
       .offset((@page - 1) * SHELF_PAGE_SIZE).limit(SHELF_PAGE_SIZE + 1).to_a
     @next_page = @page + 1 if books.length > SHELF_PAGE_SIZE

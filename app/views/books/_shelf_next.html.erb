@@ -1,0 +1,6 @@
+<% if @next_page %>
+  <% filters = @filters.to_h.merge(page: @next_page) %>
+  <%= turbo_frame_tag "shelf_page_#{@next_page}", src: shelf_page_books_path(filters), loading: :lazy do %>
+    <p><%= link_to "次の段へ", books_path(filters), data: { turbo_frame: "_top" } %></p>
+  <% end %>
+<% end %>

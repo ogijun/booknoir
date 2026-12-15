@@ -17,7 +17,12 @@ module DeliciousLibrary
 
       SQLite3::Database.new(@path, readonly: true, results_as_hash: true) do |db|
         db.transaction(:deferred) do
-          @excluded_count = db.get_first_value("SELECT count(*) FROM ZABSTRACTMEDIUM WHERE ZTYPE IS NOT 'Book'")
+          physical_medium = db.get_first_value("SELECT Z_ENT FROM Z_PRIMARYKEY WHERE Z_NAME = 'PhysicalMedium'")
+          raise ArgumentError, "Delicious Library database has no PhysicalMedium entity" unless physical_medium
+
+          @excluded_count = db.get_first_value(
+            "SELECT count(*) FROM ZABSTRACTMEDIUM WHERE Z_ENT = ? AND ZTYPE IS NOT 'Book'", [ physical_medium ]
+          )
           shelves = db.execute(<<~SQL).to_h { |row| [ row["Z_PK"], row["ZNAME"].to_s.strip ] }
             SELECT Z_PK, ZNAME FROM ZSHELF
             WHERE Z_ENT = (SELECT Z_ENT FROM Z_PRIMARYKEY WHERE Z_NAME = 'YourShelf')
@@ -30,9 +35,9 @@ module DeliciousLibrary
           db.prepare(<<~SQL) do |statement|
             SELECT Z_PK, ZISBN, ZEAN, ZTITLE, ZSUBTITLE, ZCREATORSCOMPOSITESTRING, ZPUBLISHERSCOMPOSITESTRING,
               ZPUBLISHDATE, ZPAGES, ZFORMATSINGULARSTRING, ZPURCHASEDATE, ZLOCATIONSINGULARSTRING, ZNOTES, ZLOAN
-            FROM ZABSTRACTMEDIUM WHERE ZTYPE = 'Book' ORDER BY Z_PK
+            FROM ZABSTRACTMEDIUM WHERE Z_ENT = ? AND ZTYPE = 'Book' ORDER BY Z_PK
           SQL
-            statement.execute.each do |row|
+            statement.execute(physical_medium).each do |row|
               names = memberships.fetch(row["Z_PK"], []).filter_map { |member| shelves[member["Z_29INCLUDEDSHELVES"]].presence }
               yield build_book(row, names.uniq)
             end

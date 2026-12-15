@@ -18,11 +18,15 @@ class DeliciousImportTest < ActiveSupport::TestCase
         INSERT INTO ZSHELF VALUES (1, 29, '文庫', 0), (2, 28, 'スマート', 1);
         INSERT INTO Z_3INCLUDEDSHELVES VALUES (1, 1), (1, 2), (2, 1);
         INSERT INTO ZABSTRACTMEDIUM VALUES
-          (1, 'Book', 'invalid', '9784101010014', '猫', '副題', '夏目漱石' || char(10) || 'Soseki Natsume',
+          (1, 'Book', NULL, '9784101010014', '猫', '副題', '夏目漱石' || char(10) || 'Soseki Natsume',
           '新潮社' || char(10) || 'その他', 0, 123, '文庫', 86400, '自宅', '非公開', 10),
-          (2, 'Book', '9784088820958', NULL, '上書き不可', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-          (3, 'Book', 'invalid', '123', '対象外', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+          (2, 'Book', '4088820959', NULL, '上書き不可', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+          (3, 'Book', NULL, '4910000000000', '対象外', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
           (4, 'Movie', NULL, NULL, '映画', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+        ALTER TABLE ZABSTRACTMEDIUM ADD COLUMN Z_ENT INTEGER DEFAULT 42;
+        INSERT INTO Z_PRIMARYKEY VALUES (42, 'PhysicalMedium'), (11, 'RatingHolderMedium');
+        INSERT INTO ZABSTRACTMEDIUM (Z_PK, Z_ENT, ZTYPE, ZISBN, ZTITLE) VALUES
+          (0, 11, 'Book', '9784101010014', '評価用の写し'), (5, 11, 'Movie', NULL, '映画の写し');
       SQL
     end
   end
@@ -31,7 +35,9 @@ class DeliciousImportTest < ActiveSupport::TestCase
 
   test "reader maps Core Data dates and user shelves" do
     reader = DeliciousLibrary::Reader.new(@path)
-    book = reader.each.first
+    books = reader.each.to_a
+    assert_equal [ "9784101010014", "9784088820958", nil ], books.map(&:isbn13)
+    book = books.first
     assert_equal "9784101010014", book.isbn13
     assert_equal [ "夏目漱石" ], book.authors
     assert_equal [ "文庫" ], book.shelves
@@ -45,8 +51,8 @@ class DeliciousImportTest < ActiveSupport::TestCase
   test "imports once, adds memberships to existing books and never overwrites them" do
     existing = Book.create!(isbn13: "9784088820958", title: "既存", memo: "手入力")
     importer = DeliciousLibrary::Importer.new(DeliciousLibrary::Reader.new(@path))
-    assert_equal({ created: 1, existing: 1, invalid_isbn: 1, excluded: 1 }, importer.call)
-    assert_equal({ created: 0, existing: 2, invalid_isbn: 1, excluded: 1 }, importer.call)
+    assert_equal({ created: 1, existing: 1, missing_isbn: 1, excluded: 1, missing_isbn_titles: [ "対象外" ] }, importer.call)
+    assert_equal({ created: 0, existing: 2, missing_isbn: 1, excluded: 1, missing_isbn_titles: [ "対象外" ] }, importer.call)
     book = Book.find_by!(isbn13: "9784101010014")
     assert_equal "lent", book.status
     assert_equal "非公開", book.memo

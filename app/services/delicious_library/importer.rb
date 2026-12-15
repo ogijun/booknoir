@@ -1,15 +1,20 @@
 module DeliciousLibrary
   class Importer
+    TITLE_SAMPLE_SIZE = 5
+
     def initialize(reader)
       @reader = reader
     end
 
     def call
-      counts = { created: 0, existing: 0, invalid_isbn: 0 }
+      counts = { created: 0, existing: 0, missing_isbn: 0 }
+      missing_isbn_titles = []
       Book.transaction do
         @reader.each do |entry|
           unless entry.isbn13
-            counts[:invalid_isbn] += 1
+            counts[:missing_isbn] += 1
+            title = entry.attributes[:title]
+            missing_isbn_titles << title if title && missing_isbn_titles.size < TITLE_SAMPLE_SIZE
             next
           end
 
@@ -25,7 +30,7 @@ module DeliciousLibrary
         end
         shelves
       end
-      counts.merge(excluded: @reader.excluded_count)
+      counts.merge(excluded: @reader.excluded_count, missing_isbn_titles: missing_isbn_titles)
     ensure
       @shelves = nil
     end

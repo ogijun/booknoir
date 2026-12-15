@@ -33,10 +33,12 @@
 
 <div class="shelf-layout">
   <section class="shelf-catalog" aria-label="表紙一覧">
+    <% if @page > 1 %>
+      <p><%= link_to "前の段へ", books_path(@filters.to_h.merge(page: @page - 1)) %></p>
+    <% end %>
     <% if @books.present? %>
-      <ul class="shelf-grid">
-        <%= render partial: "cover", collection: @books, as: :book %>
-      </ul>
+      <%= render "shelf_section" %>
+      <%= render "shelf_next" %>
     <% else %>
       <p><%= @filters.values.any?(&:present?) ? "条件に一致する本がありません。" : "登録済みの本がありません。" %></p>
     <% end %>

@@ -1,0 +1,3 @@
+<ul class="shelf-grid shelf-section<%= " shelf-section--full" if @next_page %>">
+  <%= render partial: "cover", collection: @books, as: :book %>
+</ul>

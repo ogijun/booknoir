@@ -2,14 +2,29 @@ module Openbd
   module_function
 
   def lookup(isbn13)
-    url = "https://api.openbd.jp/v1/get?#{URI.encode_www_form(isbn: isbn13)}"
+    lookup_many([ isbn13 ])&.fetch(isbn13, nil)
+  end
+
+  def lookup_many(isbns)
+    return {} if isbns.empty?
+
+    url = "https://api.openbd.jp/v1/get?#{URI.encode_www_form(isbn: isbns.join(","))}"
     body = BibliographicHttp.get(url)
     return unless body
 
     records = JSON.parse(body)
-    return unless records.is_a?(Array)
+    return unless records.is_a?(Array) && records.length == isbns.length
 
-    record = hash(records.first)
+    isbns.zip(records).to_h do |isbn, record|
+      source_url = "https://api.openbd.jp/v1/get?#{URI.encode_www_form(isbn: isbn)}"
+      [ isbn, candidate(isbn, record, source_url) ]
+    end
+  rescue JSON::ParserError
+    nil
+  end
+
+  def candidate(isbn13, record, url)
+    record = hash(record)
     summary = hash(record["summary"])
     return unless summary["isbn"] == isbn13 && text(summary["title"])
 
@@ -35,8 +50,6 @@ module Openbd
       binding: text(detail["ProductFormDescription"]) || Array(detail["ProductFormDetail"]).grep(String).join("、").presence,
       isbn13: isbn13, isbn10: Isbn.to_isbn10(isbn13), source: "openbd", url: url, attribution: "openBD", payload: record
     )
-  rescue JSON::ParserError
-    nil
   end
 
   def hash(value)

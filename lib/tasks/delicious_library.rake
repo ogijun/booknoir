@@ -1,10 +1,10 @@
 namespace :booknoir do
   namespace :import do
-    desc "Import a read-only copy of a Delicious Library 3 database (PATH=...)"
+    # PATH= は rake がシェルの PATH を上書きしてしまうので使わない。
+    desc "Import a read-only copy of a Delicious Library 3 database (LIBRARY=...)"
     task delicious: :environment do
-      path = ENV["PATH_TO_LIBRARY"] || ARGV.find { |arg| arg.start_with?("PATH=") }&.delete_prefix("PATH=")
-      path ||= ENV["PATH"] if ENV["PATH"] && File.file?(ENV["PATH"])
-      abort "Specify PATH_TO_LIBRARY or pass PATH=... after the task name" if path.blank?
+      path = ENV["LIBRARY"]
+      abort "Specify the database file with LIBRARY=..." if path.blank?
 
       counts = DeliciousLibrary::Importer.new(DeliciousLibrary::Reader.new(path)).call
       omitted_titles = counts.delete(:missing_isbn_titles)

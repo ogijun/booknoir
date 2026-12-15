@@ -5,11 +5,11 @@ module Openbd
     lookup_many([ isbn13 ])&.fetch(isbn13, nil)
   end
 
-  def lookup_many(isbns)
+  def lookup_many(isbns, retries: 0)
     return {} if isbns.empty?
 
     url = "https://api.openbd.jp/v1/get?#{URI.encode_www_form(isbn: isbns.join(","))}"
-    body = BibliographicHttp.get(url)
+    body = BibliographicHttp.get(url, retries: retries)
     return unless body
 
     records = JSON.parse(body)

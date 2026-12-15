@@ -1,28 +1,40 @@
 module OpenbdEnrichment
-  BATCH_SIZE = 100
+  BATCH_SIZE = 20
   FIELDS = %i[subtitle volume publisher published_text published_on pages description binding].freeze
 
   def self.call(interval: 1)
     counts = { enriched: 0, unchanged: 0, failed: 0 }
     imported = Book.where(id: SourceRecord.delicious_library.select(:book_id))
-    imported.find_in_batches(batch_size: BATCH_SIZE).each_with_index do |books, index|
-      sleep interval if index.positive? && interval.positive?
-      candidates = Openbd.lookup_many(books.map(&:isbn13))
-      unless candidates
-        counts[:failed] += books.size
-        next
-      end
-
-      books.each do |book|
-        candidate = candidates[book.isbn13]
-        counts[candidate && fill_blanks(book, candidate) ? :enriched : :unchanged] += 1
-      end
+    imported.find_in_batches(batch_size: BATCH_SIZE) do |books|
+      enrich_batch(books, counts, interval)
     end
     counts
   end
 
+  def self.enrich_batch(books, counts, interval)
+    sleep interval if interval.positive?
+    candidates = Openbd.lookup_many(books.map(&:isbn13), retries: 2)
+    if candidates
+      books.each { |book| enrich_book(book, candidates[book.isbn13], counts) }
+    elsif books.one?
+      counts[:failed] += 1
+      Rails.logger.warn("openBD lookup failed for ISBN #{books.first.isbn13}")
+    else
+      mid = books.size / 2
+      enrich_batch(books.take(mid), counts, interval)
+      enrich_batch(books.drop(mid), counts, interval)
+    end
+  end
+
+  def self.enrich_book(book, candidate, counts)
+    counts[candidate && fill_blanks(book, candidate) ? :enriched : :unchanged] += 1
+  rescue ActiveRecord::ActiveRecordError => error
+    counts[:failed] += 1
+    Rails.logger.warn("openBD could not save ISBN #{book.isbn13} (#{error.class})")
+  end
+
   def self.fill_blanks(book, candidate)
-    book.with_lock do
+    book.with_lock(requires_new: true) do
       attributes = candidate.to_h.slice(*FIELDS).select { |field, value| value.present? && book.public_send(field).blank? }
       attributes.delete(:pages) unless attributes[:pages].to_i.positive?
       book.update!(attributes) if attributes.any?
@@ -39,5 +51,5 @@ module OpenbdEnrichment
       true
     end
   end
-  private_class_method :fill_blanks
+  private_class_method :enrich_batch, :enrich_book, :fill_blanks
 end

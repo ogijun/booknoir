@@ -46,3 +46,6 @@
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Private Delicious Library database copies and their sidecars
+*.deliciouslibrary*

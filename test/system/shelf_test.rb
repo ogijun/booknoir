@@ -18,6 +18,26 @@ class ShelfSystemTest < ApplicationSystemTestCase
     assert_selector "h1", text: "蔵書一覧"
   end
 
+  test "loads the next section when its frame approaches the viewport" do
+    rows = 201.times.map do |number|
+      digits = format("978000%06d", number)
+      { isbn13: "#{digits}#{Isbn.check13(digits)}", title: format("追加本 %03d", number) }
+    end
+    Book.insert_all!(rows)
+    visit books_path(q: "追加", status: "owned")
+    assert_link "追加本 000"
+    assert_no_link "追加本 200", wait: 0
+    frame = find("turbo-frame[loading='lazy']", visible: :all)
+    assert_equal "shelf_page_2", frame[:id]
+    page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", frame)
+    assert_link "追加本 200"
+    assert_no_link @other.title
+    click_on "追加本 200"
+    within "turbo-frame#book_detail" do
+      assert_selector "h1", text: "追加本 200"
+    end
+  end
+
   test "shows covers with title and lead author" do
     assert_equal "grid", page.evaluate_script("getComputedStyle(document.querySelector('.shelf-grid')).display")
     within ".shelf-grid" do

@@ -34,9 +34,7 @@
 <div class="shelf-layout">
   <section class="shelf-catalog" aria-label="表紙一覧">
     <% if @books.present? %>
-      <ul class="shelf-grid">
-        <%= render partial: "cover", collection: @books, as: :book %>
-      </ul>
+      <%= render "shelf_section" %>
     <% else %>
       <p><%= @filters.values.any?(&:present?) ? "条件に一致する本がありません。" : "登録済みの本がありません。" %></p>
     <% end %>

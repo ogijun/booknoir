@@ -1,11 +1,21 @@
 class BooksController < ApplicationController
+  SHELF_PAGE_SIZE = 200
+
   before_action :set_book, only: %i[ show edit update ]
 
   def index
-    @filters = params.slice(:q, :status, :shelf_id, :tag).permit(:q, :status, :shelf_id, :tag)
-    @books = BookSearch.call(@filters).includes(:authors).order(:title, :id)
+    load_shelf_page
     @shelves = Shelf.order(:position, :id)
     @tags = Tag.order(:name)
+  end
+
+  def shelf_page
+    load_shelf_page
+    if turbo_frame_request_id == "shelf_page_#{@page}"
+      render :shelf_page
+    else
+      redirect_to books_path(@filters.to_h.merge(page: @page))
+    end
   end
 
   def show
@@ -69,6 +79,15 @@ class BooksController < ApplicationController
   end
 
   private
+
+  def load_shelf_page
+    @filters = params.slice(:q, :status, :shelf_id, :tag).permit(:q, :status, :shelf_id, :tag)
+    @page = params[:page].to_s.to_i.clamp(1, 1_000_000)
+    books = BookSearch.call(@filters).includes(:authors).order(:title, :id)
+      .offset((@page - 1) * SHELF_PAGE_SIZE).limit(SHELF_PAGE_SIZE + 1).to_a
+    @next_page = @page + 1 if books.length > SHELF_PAGE_SIZE
+    @books = books.first(SHELF_PAGE_SIZE)
+  end
 
   def set_book
     @book = Book.find(params[:id])

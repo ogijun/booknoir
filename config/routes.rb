@@ -1,6 +1,8 @@
 Rails.application.routes.draw do
   resource :session
-  resources :books, only: %i[ index show new create edit update ]
+  resources :books, only: %i[ index show new create edit update ] do
+    get :shelf_page, on: :collection
+  end
   resources :shelves, except: :show
   resources :lookups, only: :create
   resources :publications, except: :show do

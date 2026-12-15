@@ -1,0 +1,5 @@
+<%= turbo_frame_tag "shelf_page_#{@page}" do %>
+  <% if @books.any? %>
+    <%= render "shelf_section" %>
+  <% end %>
+<% end %>

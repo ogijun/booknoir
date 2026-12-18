@@ -1,6 +1,11 @@
 <li class="shelf-book">
   <%= link_to book_path(book), class: ["book-cover", book_cover_color(book)],
       aria: { label: book.title }, data: { turbo_frame: "book_detail" } do %>
-    <%= render "books/cover_artwork", title: book.title, author: book.authors.first&.name %>
+    <% if (asset = book.cover_asset)&.image&.attached? %>
+      <%= image_tag book_cover_path(book, variant: "thumb", v: asset.image.blob.checksum),
+          class: "book-cover-image", loading: "lazy", width: asset.width, height: asset.height, alt: book.title %>
+    <% else %>
+      <%= render "books/cover_artwork", title: book.title, author: book.authors.first&.name %>
+    <% end %>
   <% end %>
 </li>

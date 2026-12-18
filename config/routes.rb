@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   resource :session
   resources :books, only: %i[ index show new create edit update ] do
     get :shelf_page, on: :collection
+    resource :cover, only: :show
   end
   resources :shelves, except: :show
   resources :lookups, only: :create
@@ -14,6 +15,8 @@ Rails.application.routes.draw do
     end
     resources :items, only: %i[ create update destroy ], controller: :publication_items
   end
+  get "publications/:publication_id/preview/covers/:publication_item_id", to: "covers#preview", as: :preview_cover
+  get "p/:slug/covers/:publication_item_id", to: "covers#public_show", as: :public_cover
   get "p/:slug", to: "public_pages#show", as: :public_publication
   root "books#index"
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

@@ -2,6 +2,7 @@ class Book < ApplicationRecord
   has_many :authorships, -> { order(:position) }, dependent: :destroy
   has_many :authors, through: :authorships
   has_many :source_records, dependent: :destroy
+  has_one :cover_asset, dependent: :destroy
 
   has_many :shelvings, dependent: :destroy
   has_many :shelves, through: :shelvings

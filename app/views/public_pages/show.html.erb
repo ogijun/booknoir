@@ -5,9 +5,16 @@
   <ol class="publication-entries">
     <% @entries.each do |entry| %>
       <li class="publication-entry">
-        <div class="book-cover <%= entry.cover_color %>" aria-hidden="true">
-          <%= render "books/cover_artwork", title: entry.title, author: entry.authors.first %>
-        </div>
+        <% if entry.cover_url %>
+          <div class="book-cover">
+            <%= image_tag entry.cover_url, class: "book-cover-image", loading: "lazy",
+                width: entry.cover_width, height: entry.cover_height, alt: entry.title %>
+          </div>
+        <% else %>
+          <div class="book-cover <%= entry.cover_color %>" aria-hidden="true">
+            <%= render "books/cover_artwork", title: entry.title, author: entry.authors.first %>
+          </div>
+        <% end %>
         <div>
           <h2><%= entry.title %></h2>
           <% if entry.subtitle.present? %><p><%= entry.subtitle %></p><% end %>

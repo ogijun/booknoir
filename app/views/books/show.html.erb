@@ -1,5 +1,14 @@
 <%= turbo_frame_tag "book_detail" do %>
   <h1><%= @book.title %></h1>
+  <% if (asset = @book.cover_asset)&.image&.attached? %>
+    <%= image_tag book_cover_path(@book, variant: "thumb", v: asset.image.blob.checksum),
+        class: "book-detail-cover", loading: "lazy", width: asset.width, height: asset.height, alt: @book.title %>
+    <p><%= asset.attribution %></p>
+  <% else %>
+    <div class="book-cover <%= book_cover_color(@book) %>">
+      <%= render "books/cover_artwork", title: @book.title, author: @book.authors.first&.name %>
+    </div>
+  <% end %>
   <dl>
     <% {
       "ISBN-13" => @book.isbn13, "ISBN-10" => @book.isbn10, "副題" => @book.subtitle,

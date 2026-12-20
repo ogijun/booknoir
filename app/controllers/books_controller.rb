@@ -73,6 +73,9 @@ class BooksController < ApplicationController
       @book.replace_authors!(@authors) if params.key?(:authors)
       @book.replace_shelves!(@selected_shelves) if selected
       @book.replace_tags!(@tag_names) if params.key?(:tag_names)
+      if params.key?(:cover_public) && @book.cover_asset&.own?
+        @book.cover_asset.update!(public: params[:cover_public] == "1")
+      end
     end
     redirect_to @book, status: :see_other
   rescue ActiveRecord::RecordInvalid => error
@@ -86,7 +89,7 @@ class BooksController < ApplicationController
     @filters = params.slice(:q, :status, :shelf_id, :tag).permit(:q, :status, :shelf_id, :tag)
     @page = params[:page].to_s.to_i.clamp(1, 1_000_000)
     # Concurrent edits may move entries between OFFSET pages in this private catalog.
-    books = BookSearch.call(@filters).includes(:authors).order(:title, :id)
+    books = BookSearch.call(@filters).includes(:authors, cover_asset: { image_attachment: :blob }).order(:title, :id)
       .offset((@page - 1) * SHELF_PAGE_SIZE).limit(SHELF_PAGE_SIZE + 1).to_a
     @next_page = @page + 1 if books.length > SHELF_PAGE_SIZE
     @books = books.first(SHELF_PAGE_SIZE)

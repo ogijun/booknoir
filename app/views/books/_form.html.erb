@@ -25,6 +25,13 @@
   <p><%= form.label :status, "状態" %> <%= form.select :status, [ [ "所蔵", "owned" ], [ "入手希望", "wanted" ], [ "貸出中", "lent" ] ] %></p>
   <p><%= form.label :memo, "メモ" %> <%= form.text_area :memo %></p>
   <% if @book.persisted? %>
+    <% if @book.cover_asset&.own? %>
+      <p>
+        <%= hidden_field_tag :cover_public, "0", id: nil %>
+        <%= check_box_tag :cover_public, "1", @book.cover_asset.public? %>
+        <%= label_tag :cover_public, "この表紙を公開リストに表示する" %>
+      </p>
+    <% end %>
     <fieldset>
       <legend>棚</legend>
       <%= hidden_field_tag "shelf_ids[]", "", id: nil %>

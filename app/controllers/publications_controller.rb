@@ -52,7 +52,7 @@ class PublicationsController < ApplicationController
     @title = @publication.title
     @description = @publication.description
     @canonical_url = public_publication_url(@publication.slug)
-    @entries = @publication.publication_items.includes(book: [ :authors, :source_records ]).map { |item| PublicEntry.from_item(item) }
+    @entries = @publication.publication_items.includes(book: [ :authors, :source_records, { cover_asset: { image_attachment: :blob } } ]).map { |item| PublicEntry.from_item(item, preview: true) }
     no_store
     response.headers["X-Robots-Tag"] = "noindex"
     render "public_pages/show", layout: "publication"

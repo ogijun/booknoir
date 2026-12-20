@@ -9,6 +9,17 @@ class Publication < ApplicationRecord
 
   scope :published, -> { where.not(published_at: nil) }
 
+  def regenerate_url!
+    with_lock do
+      replacement = SecureRandom.alphanumeric(24)
+      replacement = SecureRandom.alphanumeric(24) while replacement == slug
+
+      # The slug is normally readonly. Only this explicit operation can rotate it.
+      self.class.where(id: id).update_all(slug: replacement, updated_at: Time.current)
+      reload
+    end
+  end
+
   def append_books!(book_ids)
     with_lock do
       remaining = book_ids.uniq - publication_items.pluck(:book_id)

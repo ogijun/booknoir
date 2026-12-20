@@ -10,6 +10,7 @@ Rails.application.routes.draw do
     member do
       get :preview
       post :publish
+      post :regenerate_url
       delete :unpublish
       post :import_shelf
     end

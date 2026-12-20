@@ -61,4 +61,19 @@ class CoversTest < ActionDispatch::IntegrationTest
     assert_not @external.reload.public?
     assert_not Rails.application.routes.routes.any? { |route| route.path.spec.to_s.start_with?("/rails/active_storage") }
   end
+
+  test "regenerating a publication URL also revokes its old cover URLs" do
+    @own.update!(public: true)
+    old_url = public_cover_path(@publication.slug, @item.id)
+    get old_url
+    assert_response :ok
+    etag = response.headers.fetch("ETag")
+
+    sign_in_as(users(:one))
+    post regenerate_url_publication_path(@publication)
+    get old_url, headers: { "If-None-Match" => etag }
+    assert_response :not_found
+    get public_cover_path(@publication.reload.slug, @item.id)
+    assert_response :ok
+  end
 end

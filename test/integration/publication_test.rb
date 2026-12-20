@@ -150,4 +150,46 @@ class PublicationTest < ActionDispatch::IntegrationTest
     assert_not item.valid?
     assert item.errors[:note].any?
   end
+
+  test "regenerating a published URL revokes the old slug without changing its contents" do
+    @publication.update!(published_at: Time.current)
+    original = @publication.attributes
+    item = @publication.publication_items.sole
+    get @path
+    etag = response.headers.fetch("ETag")
+
+    post "/publications/#{@publication.id}/regenerate_url"
+    assert_redirected_to new_session_path
+    assert_equal original["slug"], @publication.reload.slug
+
+    sign_in_as(users(:one))
+    post regenerate_url_publication_path(@publication)
+    assert_redirected_to edit_publication_path(@publication)
+    @publication.reload
+    assert_not_equal original["slug"], @publication.slug
+    assert_match(/\A[A-Za-z0-9]{24}\z/, @publication.slug)
+    assert_equal original.except("slug", "updated_at"), @publication.attributes.except("slug", "updated_at")
+    assert_equal [ item ], @publication.publication_items.to_a
+
+    get @path, headers: { "If-None-Match" => etag }
+    assert_response :not_found
+    get public_publication_path(@publication.slug)
+    assert_response :ok
+    assert_select 'meta[property="og:url"][content=?]', public_publication_url(@publication.slug)
+    assert_includes response.body, "公開コメント"
+  end
+
+  test "regenerating a draft prevents the old URL reviving on publication" do
+    sign_in_as(users(:one))
+    post regenerate_url_publication_path(@publication)
+    @publication.reload
+    assert_nil @publication.published_at
+    get public_publication_path(@publication.slug)
+    assert_response :not_found
+    post publish_publication_path(@publication)
+    get @path
+    assert_response :not_found
+    get public_publication_path(@publication.reload.slug)
+    assert_response :ok
+  end
 end

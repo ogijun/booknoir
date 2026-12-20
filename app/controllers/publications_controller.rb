@@ -48,6 +48,11 @@ class PublicationsController < ApplicationController
     redirect_to edit_publication_path(@publication), status: :see_other
   end
 
+  def regenerate_url
+    @publication.regenerate_url!
+    redirect_to edit_publication_path(@publication), notice: "公開 URL を再発行しました。", status: :see_other
+  end
+
   def preview
     @title = @publication.title
     @description = @publication.description

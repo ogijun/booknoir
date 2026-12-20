@@ -1,4 +1,5 @@
 <h1>公開リストを編集</h1>
+<% if flash[:notice] %><p role="status"><%= flash[:notice] %></p><% end %>
 <% if flash[:alert] %><p role="alert"><%= flash[:alert] %></p><% end %>
 <nav>
   <%= link_to "公開リスト一覧", publications_path %>
@@ -14,7 +15,9 @@
   <%= button_to "公開する", publish_publication_path(@publication) %>
 <% end %>
 
-<p>非公開にしても、閲覧済みのブラウザなどでは最大1分表示されることがあります。</p>
+<%= button_to "公開 URL を再発行する", regenerate_url_publication_path(@publication),
+      form: { data: { turbo_confirm: "旧 URL を失効させ、新しい URL を発行しますか？" } } %>
+<p>非公開化や URL の再発行後も、閲覧済みのブラウザなどでは最大1分表示されることがあります。</p>
 
 <h2>掲載する本</h2>
 <% if @shelves.any? %>

@@ -37,6 +37,9 @@
 # 実際の値は 1Password から読む。代わりに .kamal/secrets.sample をコミットする。
 /.kamal/secrets
 
+# サーバやドメインの実際の値を持つ。代わりに config/deploy.yml.sample をコミットする。
+/config/deploy.yml
+
 # beads のワークスペースロック (bd が .beads の隣に作る実行時ファイル)
 /.beads.gate.lock
 

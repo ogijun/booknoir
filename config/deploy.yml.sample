@@ -1,0 +1,45 @@
+# Kamal の設定の見本。config/deploy.yml (gitignore 済み) にコピーして <...> を埋める。
+service: booknoir
+image: <docker-hub-user>/booknoir
+
+servers:
+  web:
+    - <server-address>
+
+proxy:
+  ssl: true
+  host: <app-host>
+
+registry:
+  server: docker.io
+  username: <docker-hub-user>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+env:
+  secret:
+    - RAILS_MASTER_KEY
+  clear:
+    APP_HOST: <app-host>
+
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  shell: app exec --interactive --reuse "bash"
+  logs: app logs -f
+  dbc: app exec --interactive --reuse "bin/rails dbconsole --include-password"
+
+# SQLite のデータベースと表紙の画像。消すと両方なくなる。
+volumes:
+  - "booknoir_storage:/rails/storage"
+
+asset_path: /rails/public/assets
+
+# 初回は migration が走る。メモリの少ないサーバでも起動を待てるようにする。
+deploy_timeout: 90
+
+builder:
+  arch: amd64
+  remote: ssh://<ssh-user>@<server-address>
+
+ssh:
+  user: <ssh-user>

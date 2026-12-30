@@ -26,8 +26,21 @@ cp .kamal/secrets.sample .kamal/secrets
 ### 初回
 
 1. `proxy.host` のドメインの DNS (A レコード) をサーバに向ける。証明書は kamal-proxy が取る
-2. `bin/kamal setup`
-3. `bin/kamal console` で最初のユーザを作る
+2. 同じサーバで他の Kamal アプリが動いているなら、共用の kamal-proxy の版を確かめる
+
+   ```bash
+   bin/kamal proxy details
+   ```
+
+   kamal 2.13 は v0.10.5 以上を要求し、古いと次の `setup` が途中で止まる。古ければ先に更新する。
+   **proxy を共用する全アプリが短時間止まる。**
+
+   ```bash
+   bin/kamal proxy reboot
+   ```
+
+3. `bin/kamal setup`
+4. `bin/kamal console` で最初のユーザを作る
 
    ```ruby
    User.create!(email_address: "you@example.com", password: IO.console.getpass("Password: "))
